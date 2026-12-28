@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Encoder no longer emits a `$` (carriage return) after the last color of a band. A `-` already returns to the start of the line, and at the very end foot takes a trailing `$` like a trailing `-`.
+
 ## [0.7.0] - 2026-09-06
 
 ### Added
