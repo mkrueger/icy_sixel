@@ -371,10 +371,19 @@ fn encode_indexed_to_sixel(
         }
 
         // Emit each used color, run-length encoding consecutive identical sixels.
+        let mut first_color = true;
         for color_index in 0..palette_len {
             if !colors_used[color_index] {
                 continue; // Skip colors not used in this band
             }
+
+            // Carriage return to start of band for the next color overlay. Not after the last
+            // color: the `-` that follows already returns to the start of the line, and at the
+            // very end some terminals (foot) take a trailing `$` like a trailing `-`.
+            if !first_color {
+                out.push('$');
+            }
+            first_color = false;
 
             // Select color map register
             out.push('#');
@@ -404,9 +413,6 @@ fn encode_indexed_to_sixel(
                 }
                 x += run_len;
             }
-
-            // Carriage return to start of band for next color overlay
-            out.push('$');
         }
 
         // Move to next band
@@ -496,6 +502,23 @@ mod tests {
         ];
         let result = sixel_encode(&rgba, 2, 2, &EncodeOptions::default());
         assert!(result.is_ok());
+    }
+
+    /// A `-` already returns to the start of the line, so no `$` is needed before it or at the end.
+    #[test]
+    #[allow(deprecated)]
+    fn test_encode_has_no_return_after_the_last_color_of_a_band() {
+        // Two colors in each of 2 bands.
+        let mut rgba = Vec::new();
+        for y in 0..12 {
+            for x in 0..2 {
+                rgba.extend_from_slice(if (x + y) % 2 == 0 { &[255, 0, 0, 255] } else { &[0, 0, 255, 255] });
+            }
+        }
+        let sixel = sixel_encode(&rgba, 2, 12, &EncodeOptions::default()).unwrap();
+        assert!(!sixel.contains("$-"), "{sixel:?}");
+        assert!(sixel.contains('$'), "{sixel:?}");
+        assert!(!sixel.contains("$\x1b\\"), "{sixel:?}");
     }
 
     //This test is a compatibility test, the P1 value needs to be 7-9 in order to have square pixels. If it is set to a different value
