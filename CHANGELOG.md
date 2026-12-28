@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Encoder no longer emits a `-` (new line) after the last band. Terminals such as foot treated it as the start of one more band and made the image 6 pixels taller than it is.
+
 ## [0.7.0] - 2026-09-06
 
 ### Added
