@@ -409,8 +409,12 @@ fn encode_indexed_to_sixel(
             out.push('$');
         }
 
-        // Move to next band
-        out.push('-');
+        // Move to next band. Not after the last one: there is nothing to draw after it, and some
+        // terminals (foot) take it as the start of one more band, making the image 6 pixels
+        // higher than it is.
+        if band + 1 < bands {
+            out.push('-');
+        }
     }
 
     // String terminator: ESC \
@@ -496,6 +500,18 @@ mod tests {
         ];
         let result = sixel_encode(&rgba, 2, 2, &EncodeOptions::default());
         assert!(result.is_ok());
+    }
+
+    /// Foot takes a `-` after the last band as the start of one more band, and makes the image
+    /// 6 pixels higher than it is.
+    #[test]
+    #[allow(deprecated)]
+    fn test_encode_has_no_new_line_after_the_last_band() {
+        // 13 pixels are 3 bands, so 2 new lines between them.
+        let rgba = vec![255u8; 4 * 2 * 13];
+        let sixel = sixel_encode(&rgba, 2, 13, &EncodeOptions::default()).unwrap();
+        assert_eq!(sixel.matches('-').count(), 2);
+        assert!(sixel.ends_with("$\x1b\\"), "{sixel:?}");
     }
 
     //This test is a compatibility test, the P1 value needs to be 7-9 in order to have square pixels. If it is set to a different value
